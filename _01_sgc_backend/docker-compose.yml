@@ -1,0 +1,46 @@
+services:
+  sgc_postgres:
+    image: postgres:16-alpine
+    restart: always
+    environment:
+      POSTGRES_USER: admin
+      POSTGRES_PASSWORD: admin123
+      POSTGRES_DB: wpm_db
+    ports:
+      - "5433:5432"
+    volumes:
+      - sgc_postgres_data:/var/lib/postgresql/data
+      - ./db/init/01-schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U admin -d wpm_db"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 5s
+    networks:
+      - sgc-network
+
+  sgc_backend:
+    build: .
+    container_name: 01_rsc_wpm_bun_psgres-backend
+    restart: unless-stopped
+    ports:
+      - "4001:4001"
+    environment:
+      DB_HOST: sgc_postgres
+      DB_USER: admin
+      DB_PASSWORD: admin123
+      DB_NAME: wpm_db
+      DB_PORT: 5432
+    depends_on:
+      sgc_postgres:
+        condition: service_healthy
+    networks:
+      - sgc-network
+
+volumes:
+  sgc_postgres_data:
+
+networks:
+  sgc-network:
+    driver: bridge
