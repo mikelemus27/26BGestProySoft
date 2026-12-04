@@ -1,5 +1,3 @@
-
-
 // ======================================================
 // index.ts
 // Arquitectura Hexagonal + Bun + PostgreSQL
@@ -7,14 +5,10 @@
 
 import { db } from "./infraestructura/database/postgres";
 
-import { UsuarioRepositoryImpl }
-from "./infraestructura/adaptadores/output/postgres_sql/UsuarioRepositoryImpl";
-
-import { UsuarioService }
-from "./aplicacion/services/UsuarioService";
-
-import { UsuarioController }
-from "./infraestructura/adaptadores/input/http/UsuarioController";
+// --- USUARIO IMPORTS ---
+import { UsuarioRepositoryImpl } from "./infraestructura/adaptadores/output/postgres_sql/UsuarioRepositoryImpl";
+import { UsuarioService } from "./aplicacion/services/UsuarioService";
+import { UsuarioController } from "./infraestructura/adaptadores/input/http/UsuarioController";
 import { handleCreateUsuario } from "./infraestructura/adaptadores/input/http/CreateUsuarioHandler";
 import { EliminarUsuarioUseCase } from "./aplicacion/caso_uso/usuario/eliminar_usuarios/EliminarUsuarioUseCase";
 import { ActualizarUsuarioUseCase } from "./aplicacion/caso_uso/usuario/actualizar_usuarios/ActualizarUsuarioUseCase";
@@ -23,62 +17,65 @@ import { ObtenerUsuarioUseCase } from "./aplicacion/caso_uso/usuario/obtener_usu
 import { ListarUsuariosUseCase } from "./aplicacion/caso_uso/usuario/listar_usuarios/ListarUsuariosUseCase";
 import { ActualizarUsuarioRequest } from "./aplicacion/dto/ActualizarUsuarioRequest";
 
-/*
-==================================================
-DEPENDENCY INJECTION
-==================================================
-*/
-
-const usuarioRepository =
-  new UsuarioRepositoryImpl(db);
-/*
-==================================================
-USE CASE INSTANCES
-==================================================
-*/
-
-const crearUsuarioUseCase =
-  new CrearUsuarioUseCase(
-    usuarioRepository
-  );
-
-const obtenerUsuarioUseCase =
-  new ObtenerUsuarioUseCase(
-    usuarioRepository
-  );
-
-const listarUsuariosUseCase =
-  new ListarUsuariosUseCase( 
-    usuarioRepository
-  );
-
-const actualizarUsuarioUseCase =
-  new ActualizarUsuarioUseCase(
-    usuarioRepository
-  );
-
-const eliminarUsuarioUseCase =
-  new EliminarUsuarioUseCase(
-    usuarioRepository
-  );
+// --- TRABAJADOR IMPORTS ---
+import { TrabajadorRepositoryImpl } from "./infraestructura/adaptadores/output/postgres_sql/TrabajadorRepositoryImpl";
+import { TrabajadorService } from "./aplicacion/services/TrabajadorService";
+import { TrabajadorController } from "./infraestructura/adaptadores/input/http/TrabajadorController";
+import { handleCreateTrabajador } from "./infraestructura/adaptadores/input/http/CreateTrabajadorHandler";
+import { CrearTrabajadorUseCase } from "./aplicacion/caso_uso/trabajador/crear_trabajador/CrearTrabajadorUseCase";
+import { ObtenerTrabajadorUseCase } from "./aplicacion/caso_uso/trabajador/obtener_trabajador/ObtenerTrabajadorUseCase";
+import { ListarTrabajadoresUseCase } from "./aplicacion/caso_uso/trabajador/listar_trabajadores/ListarTrabajadoresUseCase";
+import { ActualizarTrabajadorUseCase } from "./aplicacion/caso_uso/trabajador/actualizar_trabajador/ActualizarTrabajadorUseCase";
+import { EliminarTrabajadorUseCase } from "./aplicacion/caso_uso/trabajador/eliminar_trabajador/EliminarTrabajadorUseCase";
+import { ActualizarTrabajadorRequest } from "./aplicacion/dto/ActualizarTrabajadorRequest";
 
 /*
 ==================================================
-SERVICE INSTANCE
+DEPENDENCY INJECTION - USUARIO
 ==================================================
 */
-const usuarioService =
-  new UsuarioService(
-    crearUsuarioUseCase,
-    obtenerUsuarioUseCase,
-    listarUsuariosUseCase,
-    actualizarUsuarioUseCase,
-    eliminarUsuarioUseCase
 
-  );
+const usuarioRepository = new UsuarioRepositoryImpl(db);
 
-const usuarioController =
-  new UsuarioController(usuarioService);
+const crearUsuarioUseCase = new CrearUsuarioUseCase(usuarioRepository);
+const obtenerUsuarioUseCase = new ObtenerUsuarioUseCase(usuarioRepository);
+const listarUsuariosUseCase = new ListarUsuariosUseCase(usuarioRepository);
+const actualizarUsuarioUseCase = new ActualizarUsuarioUseCase(usuarioRepository);
+const eliminarUsuarioUseCase = new EliminarUsuarioUseCase(usuarioRepository);
+
+const usuarioService = new UsuarioService(
+  crearUsuarioUseCase,
+  obtenerUsuarioUseCase,
+  listarUsuariosUseCase,
+  actualizarUsuarioUseCase,
+  eliminarUsuarioUseCase
+);
+
+const usuarioController = new UsuarioController(usuarioService);
+
+/*
+==================================================
+DEPENDENCY INJECTION - TRABAJADOR
+==================================================
+*/
+
+const trabajadorRepository = new TrabajadorRepositoryImpl(db);
+
+const crearTrabajadorUseCase = new CrearTrabajadorUseCase(trabajadorRepository);
+const obtenerTrabajadorUseCase = new ObtenerTrabajadorUseCase(trabajadorRepository);
+const listarTrabajadoresUseCase = new ListarTrabajadoresUseCase(trabajadorRepository);
+const actualizarTrabajadorUseCase = new ActualizarTrabajadorUseCase(trabajadorRepository);
+const eliminarTrabajadorUseCase = new EliminarTrabajadorUseCase(trabajadorRepository);
+
+const trabajadorService = new TrabajadorService(
+  crearTrabajadorUseCase,
+  obtenerTrabajadorUseCase,
+  listarTrabajadoresUseCase,
+  actualizarTrabajadorUseCase,
+  eliminarTrabajadorUseCase
+);
+
+const trabajadorController = new TrabajadorController(trabajadorService);
 
 /*
 ==================================================
@@ -87,16 +84,12 @@ HELPER JSON RESPONSE
 */
 
 function json(data: unknown, status = 200): Response {
-
-  return new Response(
-    JSON.stringify(data, null, 2),
-    {
-      status,
-      headers: {
-        "Content-Type": "application/json",
-      },
-    }
-  );
+  return new Response(JSON.stringify(data, null, 2), {
+    status,
+    headers: {
+      "Content-Type": "application/json",
+    },
+  });
 }
 
 /*
@@ -106,23 +99,12 @@ SERVIDOR
 */
 
 const server = Bun.serve({
-
   port: 4001,
 
   async fetch(req) {
-
     try {
-
-      /*
-      ==========================================
-      REQUEST INFO
-      ==========================================
-      */
-
       const url = new URL(req.url);
-
       const pathname = url.pathname;
-
       const method = req.method;
 
       console.log(`\n${method} ${pathname}`);
@@ -148,210 +130,146 @@ const server = Bun.serve({
       */
 
       if (pathname === "/usuarios") {
-
-        /*
-        ======================================
-        GET /usuarios
-        ======================================
-        */
-
         if (method === "GET") {
-          console.log("dispatchibg  list of users");
-
-          const usuarios =
-            await usuarioController.listarUsuarios();
-
+          console.log("dispatching list of users");
+          const usuarios = await usuarioController.listarUsuarios();
           return json(usuarios);
         }
 
-        /*
-        ======================================
-        POST /usuarios
-        ======================================
-        */
-
         if (method === "POST") {
-          return handleCreateUsuario(req, dtoUser =>
+          return handleCreateUsuario(req, (dtoUser) =>
             usuarioController.crearUsuario(dtoUser)
           );
         }
 
-        /*
-        ======================================
-        MÉTODO NO PERMITIDO
-        ======================================
-        */
+        return json({ error: "Method Not Allowed" }, 405);
+      }
 
-        return json(
-          {
-            error: "Method Not Allowed",
-          },
-          405
-        );
+      if (pathname.startsWith("/usuarios/")) {
+        const idStr = pathname.split("/")[2];
+        const id = Number(idStr);
+
+        if (!Number.isInteger(id) || id <= 0) {
+          return json({ error: "ID inválido" }, 400);
+        }
+
+        if (method === "GET") {
+          const usuario = await usuarioController.obtenerUsuario(id);
+          if (!usuario) {
+            return json({ error: "Usuario no encontrado" }, 404);
+          }
+          return json(usuario);
+        }
+
+        if (method === "PUT") {
+          const body = (await req.json()) as any;
+          const nombre = body?.nombre?.trim();
+          const email = body?.email?.trim();
+
+          if (!nombre || !email) {
+            return json({ error: "nombre y email son obligatorios" }, 400);
+          }
+
+          try {
+            const dtoActualizarUsuario = new ActualizarUsuarioRequest(id, nombre, email);
+            const usuario = await usuarioController.actualizarUsuario(dtoActualizarUsuario);
+            return json(usuario);
+          } catch (error: any) {
+            return json({ error: error.message }, 404);
+          }
+        }
+
+        if (method === "DELETE") {
+          try {
+            const usuario = await usuarioController.obtenerUsuario(id);
+            if (!usuario) {
+              return json({ error: "Usuario no encontrado" }, 404);
+            }
+            await usuarioController.eliminarUsuario(id);
+            return json({ message: "Usuario eliminado", usuario });
+          } catch (error: any) {
+            return json({ error: error.message }, 500);
+          }
+        }
+
+        return json({ error: "Method Not Allowed" }, 405);
       }
 
       /*
       ==========================================
-      /usuarios/id
+      /trabajadores
       ==========================================
       */
 
-      if (pathname.startsWith("/usuarios/")) {
+      if (pathname === "/trabajadores") {
+        if (method === "GET") {
+          const trabajadores = await trabajadorController.listarTrabajadores();
+          return json(trabajadores);
+        }
 
-        /*
-        ======================================
-        OBTENER ID
-        ======================================
-        */
-
-        const idStr = pathname.split("/")[2];
-
-        const id = Number(idStr);
-
-        /*
-        ======================================
-        VALIDAR ID
-        ======================================
-        */
-
-        if (!Number.isInteger(id) || id <= 0) {
-
-          return json(
-            {
-              error: "ID inválido",
-            },
-            400
+        if (method === "POST") {
+          return handleCreateTrabajador(req, (dtoTrabajador) =>
+            trabajadorController.crearTrabajador(dtoTrabajador)
           );
         }
 
-        /*
-        ======================================
-        GET /usuarios/id
-        http://127.0.0.1:3000/usuarios/1
-        ======================================
-        */
+        return json({ error: "Method Not Allowed" }, 405);
+      }
+
+      if (pathname.startsWith("/trabajadores/")) {
+        const idStr = pathname.split("/")[2];
+        const id_trabajador = Number(idStr);
+
+        if (!Number.isInteger(id_trabajador) || id_trabajador <= 0) {
+          return json({ error: "ID inválido" }, 400);
+        }
 
         if (method === "GET") {
-
-          const usuario =
-            await usuarioController.obtenerUsuario(id);
-
-          if (!usuario) {
-
-            return json(
-              {
-                error: "Usuario no encontrado",
-              },
-              404
-            );
+          const trabajador = await trabajadorController.obtenerTrabajador(id_trabajador);
+          if (!trabajador) {
+            return json({ error: "Trabajador no encontrado" }, 404);
           }
-
-          return json(usuario);
+          return json(trabajador);
         }
-
-        /*
-        ======================================
-        PUT /usuarios/id
-        ======================================
-        */
 
         if (method === "PUT") {
-
           const body = (await req.json()) as any;
-
           const nombre = body?.nombre?.trim();
+          const contrasena = body?.contrasena?.trim();
 
-          const email = body?.email?.trim();
-
-          /*
-          ======================================
-          VALIDACIONES
-          ======================================
-          */
-
-          if (!nombre || !email) {
-
-            return json(
-              {
-                error: "nombre y email son obligatorios",
-              },
-              400
-            );
+          if (!nombre || !contrasena) {
+            return json({ error: "nombre y contrasena son obligatorios" }, 400);
           }
 
           try {
-
-            const dtoActualiazarUsuario  = new ActualizarUsuarioRequest(id, nombre, email);
-
-            const usuario =
-              await usuarioController.actualizarUsuario(dtoActualiazarUsuario);
-
-            return json(usuario);
-
-          } catch (error: any) {
-
-            return json(
-              {
-                error: error.message,
-              },
-              404
+            const dtoActualizarTrabajador = new ActualizarTrabajadorRequest(
+              id_trabajador,
+              nombre,
+              contrasena
             );
+            const trabajador = await trabajadorController.actualizarTrabajador(
+              dtoActualizarTrabajador
+            );
+            return json(trabajador);
+          } catch (error: any) {
+            return json({ error: error.message }, 404);
           }
         }
-
-        /*
-        ======================================
-        DELETE /usuarios/:id
-        ======================================
-        */
 
         if (method === "DELETE") {
-
           try {
-
-            const usuario =
-              await usuarioController.obtenerUsuario(id );
-
-            if (!usuario) {
-
-              return json(
-                {
-                  error: "Usuario no encontrado",
-                },
-                404
-              );
+            const trabajador = await trabajadorController.obtenerTrabajador(id_trabajador);
+            if (!trabajador) {
+              return json({ error: "Trabajador no encontrado" }, 404);
             }
-
-            await usuarioController.eliminarUsuario(id);
-
-            return json({
-              message: "Usuario eliminado",
-              usuario,
-            });
-
+            await trabajadorController.eliminarTrabajador(id_trabajador);
+            return json({ message: "Trabajador eliminado", trabajador });
           } catch (error: any) {
-
-            return json(
-              {
-                error: error.message,
-              },
-              500
-            );
+            return json({ error: error.message }, 500);
           }
         }
 
-        /*
-        ======================================
-        MÉTODO NO PERMITIDO
-        ======================================
-        */
-
-        return json(
-          {
-            error: "Method Not Allowed",
-          },
-          405
-        );
+        return json({ error: "Method Not Allowed" }, 405);
       }
 
       /*
@@ -360,40 +278,14 @@ const server = Bun.serve({
       ==========================================
       */
 
-      return json(
-        {
-          error: "Ruta no encontrada",
-        },
-        404
-      );
-
+      return json({ error: "Ruta no encontrada" }, 404);
     } catch (error) {
-
-      /*
-      ==========================================
-      ERROR INTERNO
-      ==========================================
-      */
-
       console.error("\n❌ ERROR INTERNO");
-
       console.error(error);
-
-      return json(
-        {
-          error: "Internal Server Error",
-        },
-        500
-      );
+      return json({ error: "Internal Server Error" }, 500);
     }
   },
 });
-
-/*
-==================================================
-SERVIDOR INICIADO
-==================================================
-*/
 
 console.log(`
 🚀 Microservicio ejecutándose
